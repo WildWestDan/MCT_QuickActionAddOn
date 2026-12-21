@@ -1,6 +1,6 @@
 # Quick Action Add-On for the Extra Life Multiplayer Tracker
 
-This is an Add-On datapack for the [Extra Life Minecraft Multi Tracker](https://github.com/WildWestDan/ExtraLifeMinecraftMultiTracker) to let you use your quick actions button in Minecraft to open the main menu for the datapack.
+This is an Add-On datapack for the [Extra Life Minecraft Multi Tracker](https://github.com/WildWestDan/ExtraLifeMinecraftMultiTracker) to let you use your quick actions button in Minecraft to open the MMT main menu.
 This is most commonly mapped to "G" but probably isn't mapped to anything on most instances.
 ![Minecraft's Key Binds Window showing the Quick Actions keybind set to G](https://github.com/user-attachments/assets/565ba4a6-e545-491f-969e-214d11ff3b28)
 
