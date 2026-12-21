@@ -21,7 +21,7 @@ jobs:
       - name: Package main datapack zip
         run: |
           mkdir -p dist
-          zip -r "dist/ELMMT_QuickAddOn-${{ steps.version.outputs.ver }}.zip" \
+          zip -r "dist/MCT_QuickAddOn-${{ steps.version.outputs.ver }}.zip" \
             pack.mcmeta \
             pack.png \
             data/ \
