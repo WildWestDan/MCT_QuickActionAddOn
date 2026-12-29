@@ -1,14 +1,24 @@
-name: Build Release Zip
+name: Build and Publish Release
 
 on:
   release:
     types: [published]
+  push:
+    branches: [main]
+    paths:
+      - 'README.md'
 
 permissions:
   contents: write
 
+env:
+  PROJECT_ID: "4sfBOVfL"
+  ZIP_NAME: "MCT_QuickAddOn"
+  PACK_DESC: "Dan's Minecraft Charity Tracker Quick Actions Add-On"
+
 jobs:
-  build:
+  build-and-publish:
+    if: github.event_name == 'release'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -18,17 +28,65 @@ jobs:
         id: version
         run: echo "ver=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
 
-      - name: Package main datapack zip
+      - name: Inject version into pack.mcmeta
+        env:
+          VER: ${{ steps.version.outputs.ver }}
+        run: |
+          jq --arg desc "${PACK_DESC} - v${VER}" \
+            '.pack.description = $desc' pack.mcmeta > pack.mcmeta.tmp \
+            && mv pack.mcmeta.tmp pack.mcmeta
+
+      - name: Package datapack zip
+        env:
+          VER: ${{ steps.version.outputs.ver }}
         run: |
           mkdir -p dist
-          zip -r "dist/MCT_QuickAddOn-${{ steps.version.outputs.ver }}.zip" \
+          zip -r "dist/${ZIP_NAME}-${VER}.zip" \
             pack.mcmeta \
             pack.png \
             data/ \
-            readme.md \
+            README.md \
             -x "*.git*" "*.DS_Store"
 
       - name: Upload zip to GitHub Release
         uses: softprops/action-gh-release@v3
         with:
           files: dist/*.zip
+
+      - name: Publish to Modrinth
+        uses: cloudnode-pro/modrinth-publish@v2
+        with:
+          token: ${{ secrets.MODRINTH_TOKEN }}
+          project: ${{ env.PROJECT_ID }}
+          name: ${{ github.event.release.name }}
+          version: ${{ steps.version.outputs.ver }}
+          changelog: ${{ github.event.release.body }}
+          channel: ${{ github.event.release.prerelease && 'beta' || 'release' }}
+          loaders: datapack
+          game-versions: |
+            1.21.11
+            26.1
+            26.1.1
+            26.1.2
+            26.2
+            26.3
+            26.4
+            26.4.1
+          files: dist/${{ env.ZIP_NAME }}-${{ steps.version.outputs.ver }}.zip
+
+  sync-readme:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Sync README.md to Modrinth
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+        run: |
+          jq -Rs '{body: .}' README.md | curl -fsS -X PATCH \
+            "https://api.modrinth.com/v2/project/$PROJECT_ID" \
+            -H "Authorization: $MODRINTH_TOKEN" \
+            -H "Content-Type: application/json" \
+            -H "User-Agent: Monkey-Mines/MCT-ReleaseAction" \
+            -d @-
